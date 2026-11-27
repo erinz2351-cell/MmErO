@@ -1,0 +1,1186 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My First Gacha Machine</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow-x: hidden;
+      background: #f5f5f2;
+      color: #242421;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+    }
+
+    .machine {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100svh;
+      margin: 0 auto;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .machine-header {
+      position: absolute;
+      z-index: 1;
+      top: 24px;
+      left: clamp(20px, 4vw, 64px);
+      right: clamp(20px, 4vw, 64px);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+      border-bottom: 1px solid #d8d8d2;
+      padding-bottom: 12px;
+      text-align: left;
+    }
+
+    .machine-header h1 {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+    }
+
+    .edition {
+      color: #777770;
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .display-stage {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .capsule {
+      width: min(90vw, 780px);
+      height: 100%;
+      min-height: 0;
+      margin: 0;
+      overflow: visible;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      touch-action: none;
+    }
+
+    .capsule canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .machine-footer {
+      position: absolute;
+      z-index: 1;
+      right: clamp(20px, 4vw, 64px);
+      bottom: 28px;
+      left: clamp(20px, 4vw, 64px);
+      min-height: 76px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(20px, 5vw, 72px);
+      border-top: 1px solid #d8d8d2;
+      padding-top: 12px;
+    }
+
+    .play-area {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    #result {
+      min-width: 100px;
+      margin: 0;
+      color: #4a4a45;
+      font-size: 0.82rem;
+      text-align: right;
+    }
+
+    #playButton {
+      min-width: 96px;
+      padding: 10px 20px;
+      border: 1px solid #242421;
+      border-radius: 3px;
+      background: #242421;
+      color: #f5f5f2;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .gesture-instructions {
+      max-width: 300px;
+      margin: 0;
+      color: #777770;
+      font-size: 0.68rem;
+      line-height: 1.55;
+      text-align: left;
+    }
+
+    .camera-panel {
+      position: fixed;
+      z-index: 2;
+      top: 20px;
+      right: 20px;
+      width: 190px;
+      padding: 10px;
+      background: rgba(245, 245, 242, 0.94);
+      border: 1px solid #d8d8d2;
+      box-shadow: 0 5px 20px rgba(35, 35, 30, 0.08);
+      text-align: left;
+      backdrop-filter: blur(8px);
+    }
+
+    .camera-panel h2 {
+      margin: 0 0 8px;
+      color: #777770;
+      font-size: 0.62rem;
+      font-weight: 600;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .camera-preview {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      margin: 0 0 8px;
+      background: #deded8;
+      object-fit: cover;
+    }
+
+    .camera-controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .camera-controls button {
+      flex: 1;
+      padding: 6px 5px;
+      border: 1px solid #c9c9c2;
+      border-radius: 2px;
+      background: transparent;
+      color: #353530;
+      font-size: 0.62rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .camera-controls button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .camera-panel p {
+      margin: 7px 0 0;
+      color: #666660;
+      font-size: 0.62rem;
+      line-height: 1.4;
+    }
+
+    .camera-panel .camera-error {
+      color: #b00020;
+    }
+
+    @media (max-width: 700px) {
+      .edition {
+        font-size: 0.58rem;
+      }
+
+      .capsule {
+        width: 100vw;
+        height: 100%;
+      }
+
+      .camera-panel {
+        top: 12px;
+        right: 12px;
+        width: 142px;
+        padding: 7px;
+      }
+
+      .camera-panel h2 {
+        margin-bottom: 5px;
+        font-size: 0.54rem;
+      }
+
+      .camera-preview {
+        margin-bottom: 5px;
+      }
+
+      .camera-controls button {
+        padding: 5px 3px;
+        font-size: 0.54rem;
+      }
+
+      .camera-panel p {
+        margin-top: 5px;
+        font-size: 0.53rem;
+      }
+
+      .machine-footer {
+        right: 16px;
+        bottom: 20px;
+        left: 16px;
+        min-height: 70px;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .play-area {
+        gap: 8px;
+      }
+
+      #result {
+        min-width: 82px;
+        font-size: 0.72rem;
+      }
+
+      #playButton {
+        min-width: 76px;
+        padding: 9px 13px;
+      }
+
+      .gesture-instructions {
+        max-width: 150px;
+        font-size: 0.59rem;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .machine-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .camera-panel {
+        top: 56px;
+      }
+
+      .gesture-instructions {
+        max-width: 125px;
+      }
+    }
+
+    @media (max-height: 520px) and (min-width: 701px) {
+      .machine-header {
+        top: 12px;
+      }
+
+      .machine-footer {
+        bottom: 12px;
+      }
+
+      .camera-panel {
+        width: 160px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="machine">
+    <header class="machine-header">
+      <h1>GACHA / MACHINE</h1>
+      <span class="edition">OBJECT STUDY — 03</span>
+    </header>
+
+    <section class="display-stage" aria-label="3D gashapon machine">
+      <div id="capsule" class="capsule"></div>
+      <p id="threeStatus" role="status" aria-live="polite" hidden></p>
+    </section>
+
+    <footer class="machine-footer">
+      <div class="play-area">
+        <p id="result">Ready to play?</p>
+        <button id="playButton" type="button">PLAY</button>
+      </div>
+      <p class="gesture-instructions">HOLD PLAY or show a stable Closed_Fist to shake. Open_Palm releases one capsule.</p>
+    </footer>
+  </div>
+
+  <section class="camera-panel" aria-labelledby="cameraTitle">
+    <h2 id="cameraTitle">Camera Preview</h2>
+    <video id="cameraPreview" class="camera-preview" autoplay playsinline muted></video>
+    <div class="camera-controls">
+      <button id="startCameraButton" type="button">Start Camera</button>
+      <button id="stopCameraButton" type="button" disabled>Stop Camera</button>
+    </div>
+    <p id="cameraStatus" role="status" aria-live="polite">Camera is off.</p>
+    <p id="gestureStatus" role="status" aria-live="polite">Gesture recognizer is off.</p>
+  </section>
+
+  <script>
+    // 获取网页中的元素
+    const capsule = document.getElementById("capsule");
+    const result = document.getElementById("result");
+    const button = document.getElementById("playButton");
+    const cameraPreview = document.getElementById("cameraPreview");
+    const startCameraButton = document.getElementById("startCameraButton");
+    const stopCameraButton = document.getElementById("stopCameraButton");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const gestureStatus = document.getElementById("gestureStatus");
+    const threeStatus = document.getElementById("threeStatus");
+
+    // 扭蛋可能出现的颜色
+    const colors = [
+      "#ff70ae",
+      "#74c0fc",
+      "#ffd43b",
+      "#8ce99a",
+      "#b197fc"
+    ];
+
+    const activeShakeSources = new Set();
+    let activePointerId = null;
+    let threeCapsule = null;
+    let threeRenderer = null;
+    let dispensedCapsuleGroup = null;
+    let capsuleDispenseStartedAt = null;
+    let pendingDispenseResultIndex = null;
+    let hasDispensedThisShake = false;
+    let beginCapsuleDispense = null;
+    let rapier = null;
+    let physicsWorld = null;
+    let dispensedRigidBody = null;
+    let physicsAccumulator = 0;
+
+    function clearDispensedCapsule() {
+      if (dispensedCapsuleGroup && dispensedCapsuleGroup.parent) {
+        dispensedCapsuleGroup.parent.remove(dispensedCapsuleGroup);
+      }
+
+      if (dispensedRigidBody && physicsWorld) {
+        physicsWorld.removeRigidBody(dispensedRigidBody);
+      }
+
+      dispensedCapsuleGroup = null;
+      dispensedRigidBody = null;
+      capsuleDispenseStartedAt = null;
+      pendingDispenseResultIndex = null;
+      physicsAccumulator = 0;
+    }
+
+    function startPendingDispense() {
+      if (pendingDispenseResultIndex === null ||
+          activeShakeSources.size > 0 ||
+          !beginCapsuleDispense) {
+        return;
+      }
+
+      const resultIndex = pendingDispenseResultIndex;
+      pendingDispenseResultIndex = null;
+      beginCapsuleDispense(resultIndex);
+    }
+
+    function startShaking(source) {
+      if (activeShakeSources.has(source)) {
+        return;
+      }
+
+      if (activeShakeSources.size === 0) {
+        hasDispensedThisShake = false;
+        clearDispensedCapsule();
+      }
+
+      activeShakeSources.add(source);
+      if (threeCapsule) {
+        threeCapsule.position.set(0, 0, 0);
+        threeCapsule.rotation.x = 0;
+        threeCapsule.rotation.z = 0;
+      }
+      result.textContent = "Shaking...";
+    }
+
+    function finishShaking(source) {
+      if (!activeShakeSources.delete(source) || hasDispensedThisShake) {
+        return;
+      }
+
+      hasDispensedThisShake = true;
+      const randomIndex = Math.floor(
+        Math.random() * colors.length
+      );
+      result.textContent = "Capsule #" + (randomIndex + 1);
+      pendingDispenseResultIndex = randomIndex;
+      startPendingDispense();
+    }
+
+    function cancelShaking(source) {
+      if (!activeShakeSources.delete(source)) {
+        return;
+      }
+
+      if (activeShakeSources.size === 0) {
+        if (result.textContent === "Shaking...") {
+          result.textContent = "Ready to play?";
+        }
+      }
+    }
+
+    // 按住按钮时持续摇晃
+    button.addEventListener("pointerdown", function (event) {
+      if (!event.isPrimary || event.button !== 0 || activePointerId !== null) {
+        return;
+      }
+
+      activePointerId = event.pointerId;
+      button.setPointerCapture(event.pointerId);
+      startShaking("pointer");
+    });
+
+    // 正常松开时只生成一次结果
+    button.addEventListener("pointerup", function (event) {
+      if (event.pointerId !== activePointerId) {
+        return;
+      }
+
+      activePointerId = null;
+      finishShaking("pointer");
+    });
+
+    // 指针取消或失去捕获时停止，不生成结果
+    button.addEventListener("pointercancel", function (event) {
+      if (event.pointerId === activePointerId) {
+        activePointerId = null;
+        cancelShaking("pointer");
+      }
+    });
+
+    button.addEventListener("lostpointercapture", function (event) {
+      if (event.pointerId === activePointerId) {
+        activePointerId = null;
+        cancelShaking("pointer");
+      }
+    });
+
+    const visionWasmUrl =
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+    const gestureModelUrl =
+      "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task";
+
+    let cameraStream = null;
+    let gestureRecognizer = null;
+    let gestureRecognizerPromise = null;
+    let recognitionFrameId = null;
+    let lastVideoTime = -1;
+    let cameraSession = 0;
+    const MIN_GESTURE_CONFIDENCE = 0.6;
+    const STABLE_GESTURE_FRAMES = 5;
+    const NO_GESTURE_CANCEL_FRAMES = 30;
+    let gesturePhase = "ready";
+    let candidateGesture = null;
+    let candidateFrameCount = 0;
+
+    async function initializeThreeCapsule() {
+      try {
+        const THREE = await import("three");
+        const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+        const { RoomEnvironment } = await import(
+          "three/addons/environments/RoomEnvironment.js"
+        );
+
+        try {
+          const rapierModule = await import(
+            "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js"
+          );
+          rapier = rapierModule.default || rapierModule;
+          await rapier.init();
+        } catch (error) {
+          rapier = null;
+          console.error("Could not initialize Rapier capsule physics:", error);
+          threeStatus.hidden = false;
+          threeStatus.textContent =
+            "胶囊物理模块加载失败，无法播放出蛋动画。请检查网络连接后刷新页面。";
+          threeStatus.classList.add("camera-error");
+        }
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+
+        threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        threeRenderer.outputColorSpace = THREE.SRGBColorSpace;
+        threeRenderer.toneMapping = THREE.NoToneMapping;
+        threeRenderer.toneMappingExposure = 1;
+        capsule.appendChild(threeRenderer.domElement);
+
+        const pmremGenerator = new THREE.PMREMGenerator(threeRenderer);
+        const environment = new RoomEnvironment();
+        const environmentTarget = pmremGenerator.fromScene(environment);
+        scene.environment = environmentTarget.texture;
+        scene.environmentIntensity = 0.65;
+        pmremGenerator.dispose();
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d5cf, 1.35));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+        keyLight.position.set(-3, 4, 5);
+        scene.add(keyLight);
+
+        const frontFillLight = new THREE.DirectionalLight(0xffffff, 1.1);
+        frontFillLight.position.set(1, 1, 6);
+        scene.add(frontFillLight);
+
+        const sideFillLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        sideFillLight.position.set(4, 2, 1);
+        scene.add(sideFillLight);
+
+        threeCapsule = new THREE.Group();
+        scene.add(threeCapsule);
+
+        const loadingManager = new THREE.LoadingManager();
+        loadingManager.onError = function (url) {
+          console.error("Failed to load a gacha machine resource:", url);
+        };
+        const loader = new GLTFLoader(loadingManager);
+        const modelUrl = `./models/gacha-machine.glb?cacheBust=${Date.now()}`;
+        console.info("Loading gacha machine GLB:", new URL(modelUrl, document.baseURI).href);
+        const gltf = await new Promise(function (resolve, reject) {
+          loader.load(
+            modelUrl,
+            resolve,
+            undefined,
+            reject
+          );
+        });
+        const machine = gltf.scene;
+        const machineOffset = new THREE.Group();
+        machine.updateMatrixWorld(true);
+        const machineBounds = new THREE.Box3().setFromObject(machine);
+        const machineSize = machineBounds.getSize(new THREE.Vector3());
+        const machineCenter = machineBounds.getCenter(new THREE.Vector3());
+        const centeredMachineBounds = machineBounds.clone();
+        centeredMachineBounds.translate(machineCenter.clone().negate());
+        if (rapier) {
+          physicsWorld = new rapier.World({ x: 0, y: -9.81, z: 0 });
+          physicsWorld.timestep = 1 / 60;
+          const floorThickness = 0.02;
+          const floorBody = physicsWorld.createRigidBody(
+            rapier.RigidBodyDesc.fixed().setTranslation(
+              machineCenter.x,
+              machineBounds.min.y - floorThickness / 2,
+              machineCenter.z
+            )
+          );
+          physicsWorld.createCollider(
+            rapier.ColliderDesc.cuboid(
+              machineSize.x + 0.6,
+              floorThickness / 2,
+              machineSize.z + 0.6
+            ).setFriction(1),
+            floorBody
+          );
+          console.info("Rapier capsule physics initialized:", {
+            floorTopY: machineBounds.min.y,
+            floorCollider: "static, invisible"
+          });
+        }
+        machineOffset.position.copy(machineCenter).negate();
+        machineOffset.add(machine);
+        threeCapsule.clear();
+        threeCapsule.add(machineOffset);
+
+        machine.updateWorldMatrix(true, true);
+        const machineInverse = machine.matrixWorld.clone().invert();
+        const shakingCapsules = [];
+        const meshNames = [];
+        machine.traverse(function (object) {
+          if (object.isMesh) {
+            meshNames.push(object.name || "(unnamed)");
+            if (/^Capsules_Lower_\d+$/.test(object.name)) {
+              shakingCapsules.push({
+                object: object,
+                position: object.position.clone(),
+                quaternion: object.quaternion.clone(),
+                machineLocalMatrix: machineInverse.clone().multiply(object.matrixWorld),
+                phase: shakingCapsules.length * 2.399
+              });
+            }
+          }
+        });
+        if (shakingCapsules.length === 0) {
+          console.warn(
+            "No individually named Capsules_Lower meshes were found; capsule rattle animation is disabled."
+          );
+        } else {
+          console.info(
+            `Found ${shakingCapsules.length} capsule meshes for shaking animation.`
+          );
+        }
+        const outletPanel = machine.getObjectByName("Box2607");
+        let outletSurfaceLocal = null;
+        let outletNormalLocal = null;
+        if (outletPanel && outletPanel.isMesh) {
+          outletPanel.updateWorldMatrix(true, false);
+          const panelBounds = new THREE.Box3().setFromObject(outletPanel);
+          const panelCenter = panelBounds.getCenter(new THREE.Vector3());
+          const panelSize = panelBounds.getSize(new THREE.Vector3());
+          const panelOutward = new THREE.Vector3(1, 0, 0)
+            .transformDirection(outletPanel.matrixWorld);
+          const raycaster = new THREE.Raycaster(
+            panelCenter.clone().addScaledVector(panelOutward, panelSize.length() + 0.1),
+            panelOutward.clone().negate()
+          );
+          const panelHit = raycaster.intersectObject(outletPanel, false)[0];
+          if (panelHit && panelHit.face) {
+            const surfaceNormalWorld = panelHit.face.normal
+              .clone()
+              .applyMatrix3(
+                new THREE.Matrix3().getNormalMatrix(outletPanel.matrixWorld)
+              )
+              .normalize();
+            if (surfaceNormalWorld.dot(panelOutward) < 0) {
+              surfaceNormalWorld.negate();
+            }
+            outletSurfaceLocal = machine.worldToLocal(panelHit.point.clone());
+            outletNormalLocal = surfaceNormalWorld
+              .transformDirection(machineInverse)
+              .normalize();
+            console.info(
+              "Identified lower-left dispensing cover; capsule will start just outside its front surface.",
+              {
+                mesh: outletPanel.name,
+                material: Array.isArray(outletPanel.material)
+                  ? outletPanel.material.map(function (material) {
+                      return material.name;
+                    })
+                  : outletPanel.material.name,
+                localSurfacePoint: outletSurfaceLocal.toArray(),
+                localOutwardNormal: outletNormalLocal.toArray()
+              }
+            );
+            console.warn(
+              "The GLB has no separate opening or hinge for Box2607; the capsule will not pass through the closed cover."
+            );
+          } else {
+            console.warn(
+              'Could not find the front surface of "Box2607"; capsule dispensing is disabled rather than guessing an outlet position.'
+            );
+          }
+        } else {
+          console.warn(
+            'GLB mesh "Box2607" was not found; capsule dispensing is disabled rather than guessing an outlet position.'
+          );
+        }
+        beginCapsuleDispense = function (resultIndex) {
+          if (!physicsWorld || !rapier) {
+            console.error(
+              "Cannot dispense the capsule because Rapier physics is unavailable."
+            );
+            threeStatus.hidden = false;
+            threeStatus.textContent =
+              "胶囊物理模块不可用，无法播放出蛋动画。";
+            threeStatus.classList.add("camera-error");
+            return;
+          }
+
+          if (!outletSurfaceLocal || !outletNormalLocal) {
+            console.error(
+              "Cannot dispense the capsule because the lower-left outlet cover could not be located."
+            );
+            return;
+          }
+
+          if (dispensedCapsuleGroup && capsuleDispenseStartedAt !== null) {
+            return;
+          }
+
+          const sourceName =
+            `Capsules_Lower_${String(resultIndex + 1).padStart(2, "0")}`;
+          const sourceMesh = machine.getObjectByName(sourceName);
+          if (!sourceMesh || !sourceMesh.isMesh) {
+            console.warn(
+              `Cannot dispense result ${resultIndex + 1}: GLB mesh "${sourceName}" was not found.`
+            );
+            return;
+          }
+
+          const capsuleState = shakingCapsules.find(function (state) {
+            return state.object === sourceMesh;
+          });
+          if (!capsuleState) {
+            console.warn(
+              `Cannot dispense result ${resultIndex + 1}: no resting transform was stored for "${sourceName}".`
+            );
+            return;
+          }
+
+          const capsuleMesh = sourceMesh.clone();
+          capsuleState.machineLocalMatrix.decompose(
+            capsuleMesh.position,
+            capsuleMesh.quaternion,
+            capsuleMesh.scale
+          );
+          capsuleMesh.position.set(0, 0, 0);
+          capsuleMesh.name = `Dispensed_${sourceName}`;
+          capsuleMesh.geometry.computeBoundingBox();
+          const capsuleBounds = capsuleMesh.geometry.boundingBox;
+          const capsuleCenter = capsuleBounds.getCenter(new THREE.Vector3())
+            .multiply(capsuleMesh.scale)
+            .applyQuaternion(capsuleMesh.quaternion);
+          const capsuleSize = capsuleBounds.getSize(new THREE.Vector3())
+            .multiply(capsuleMesh.scale);
+          const colliderRadius = Math.max(
+            capsuleSize.x,
+            capsuleSize.y,
+            capsuleSize.z
+          ) / 2;
+          capsuleMesh.position.copy(capsuleCenter).negate();
+
+          const group = new THREE.Group();
+          group.name = "DispensedCapsule";
+          group.position.copy(outletSurfaceLocal).addScaledVector(
+            outletNormalLocal,
+            colliderRadius + 0.002
+          );
+          group.visible = false;
+          group.add(capsuleMesh);
+          machine.add(group);
+
+          const start = group.position;
+          const initialSpeed = 0.55;
+          const rigidBodyDescriptor = rapier.RigidBodyDesc.dynamic()
+            .setTranslation(start.x, start.y, start.z)
+            .setLinvel(
+              outletNormalLocal.x * initialSpeed,
+              outletNormalLocal.y * initialSpeed - 0.12,
+              outletNormalLocal.z * initialSpeed
+            )
+            .setAngvel({ x: 0.6, y: 1.4, z: 2.2 })
+            .setLinearDamping(2.5)
+            .setAngularDamping(1.2)
+            .setCcdEnabled(true)
+            .setCanSleep(true);
+          dispensedRigidBody = physicsWorld.createRigidBody(rigidBodyDescriptor);
+          physicsWorld.createCollider(
+            rapier.ColliderDesc.ball(colliderRadius)
+              .setFriction(0.9)
+              .setRestitution(0.2)
+              .setDensity(0.35),
+            dispensedRigidBody
+          );
+
+          dispensedCapsuleGroup = group;
+          capsuleDispenseStartedAt = performance.now() + 250;
+          physicsAccumulator = 0;
+        };
+        startPendingDispense();
+
+        console.info("Successfully loaded GLB gacha machine:", {
+          path: new URL(modelUrl, document.baseURI).href,
+          dimensions: machineSize.toArray(),
+          meshNames: meshNames,
+          animationClips: gltf.animations.map(function (clip) {
+            return clip.name;
+          })
+        });
+        for (const expectedName of ["Gacha_Root", "Capsules_Upper", "Capsules_Lower"]) {
+          if (!machine.getObjectByName(expectedName)) {
+            console.warn(
+              `GLB object "${expectedName}" was not found; current shaking animation does not target it.`
+            );
+          }
+        }
+
+        function resizeThreeScene() {
+          const width = capsule.clientWidth;
+          const height = capsule.clientHeight;
+          if (!width || !height) {
+            return;
+          }
+
+          camera.aspect = width / height;
+          const verticalHalfFov = THREE.MathUtils.degToRad(camera.fov / 2);
+          const horizontalHalfFov = Math.atan(
+            Math.tan(verticalHalfFov) * camera.aspect
+          );
+          const viewDirection = new THREE.Vector3(0.9, 0.18, 0.38).normalize();
+          const cameraRight = new THREE.Vector3()
+            .crossVectors(new THREE.Vector3(0, 1, 0), viewDirection)
+            .normalize();
+          const cameraUp = new THREE.Vector3()
+            .crossVectors(viewDirection, cameraRight)
+            .normalize();
+          const targetFill = 0.9;
+          let distance = 0;
+          for (const x of [centeredMachineBounds.min.x, centeredMachineBounds.max.x]) {
+            for (const y of [centeredMachineBounds.min.y, centeredMachineBounds.max.y]) {
+              for (const z of [centeredMachineBounds.min.z, centeredMachineBounds.max.z]) {
+                const corner = new THREE.Vector3(x, y, z);
+                const depth = viewDirection.dot(corner);
+                distance = Math.max(
+                  distance,
+                  depth + Math.abs(cameraUp.dot(corner)) /
+                    (Math.tan(verticalHalfFov) * targetFill),
+                  depth + Math.abs(cameraRight.dot(corner)) /
+                    (Math.tan(horizontalHalfFov) * targetFill)
+                );
+              }
+            }
+          }
+          camera.position.copy(viewDirection).multiplyScalar(distance * 1.03);
+          camera.lookAt(0, 0, 0);
+          camera.updateProjectionMatrix();
+          threeRenderer.setSize(width, height, false);
+        }
+
+        const resizeObserver = new ResizeObserver(resizeThreeScene);
+        resizeObserver.observe(capsule);
+        resizeThreeScene();
+
+        const clock = new THREE.Clock();
+        const restingMachinePosition = threeCapsule.position.clone();
+        const restingMachineQuaternion = threeCapsule.quaternion.clone();
+        const capsuleShakeOffset = new THREE.Vector3();
+        const capsuleShakeEuler = new THREE.Euler();
+        const capsuleShakeQuaternion = new THREE.Quaternion();
+        let shakeIntensity = 0;
+        function animateThreeScene() {
+          requestAnimationFrame(animateThreeScene);
+          const delta = clock.getDelta();
+          const elapsed = clock.elapsedTime;
+          startPendingDispense();
+          shakeIntensity = THREE.MathUtils.damp(
+            shakeIntensity,
+            activeShakeSources.size > 0 ? 1 : 0,
+            9,
+            delta
+          );
+
+          for (const capsuleState of shakingCapsules) {
+            const phase = elapsed * 18 + capsuleState.phase;
+            capsuleShakeOffset.set(
+              Math.sin(phase) * 0.0025 * shakeIntensity,
+              Math.sin(phase * 1.37) * 0.002 * shakeIntensity,
+              Math.cos(phase * 0.83) * 0.0025 * shakeIntensity
+            );
+            capsuleState.object.position
+              .copy(capsuleState.position)
+              .add(capsuleShakeOffset);
+            capsuleShakeEuler.set(
+              Math.sin(phase * 0.91) * 0.07 * shakeIntensity,
+              Math.cos(phase * 1.13) * 0.05 * shakeIntensity,
+              Math.cos(phase) * 0.07 * shakeIntensity
+            );
+            capsuleShakeQuaternion.setFromEuler(capsuleShakeEuler);
+            capsuleState.object.quaternion
+              .copy(capsuleState.quaternion)
+              .multiply(capsuleShakeQuaternion);
+          }
+
+          if (shakeIntensity > 0.001) {
+            threeCapsule.position.copy(restingMachinePosition);
+            threeCapsule.position.x += Math.sin(elapsed * 22) * 0.025 * shakeIntensity;
+            threeCapsule.position.y += Math.sin(elapsed * 17) * 0.008 * shakeIntensity;
+            threeCapsule.quaternion.copy(restingMachineQuaternion);
+            capsuleShakeEuler.set(
+              Math.sin(elapsed * 19) * 0.025 * shakeIntensity,
+              0,
+              Math.cos(elapsed * 23) * 0.025 * shakeIntensity
+            );
+            capsuleShakeQuaternion.setFromEuler(capsuleShakeEuler);
+            threeCapsule.quaternion.multiply(capsuleShakeQuaternion);
+          } else {
+            threeCapsule.position.copy(restingMachinePosition);
+            threeCapsule.quaternion.copy(restingMachineQuaternion);
+          }
+
+          if (dispensedCapsuleGroup && capsuleDispenseStartedAt !== null) {
+            if (performance.now() < capsuleDispenseStartedAt) {
+              dispensedCapsuleGroup.visible = false;
+            } else {
+              dispensedCapsuleGroup.visible = true;
+              if (!dispensedRigidBody.isSleeping()) {
+                physicsAccumulator += Math.min(delta, 0.05);
+                while (physicsAccumulator >= physicsWorld.timestep) {
+                  physicsWorld.step();
+                  physicsAccumulator -= physicsWorld.timestep;
+                }
+
+                const bodyPosition = dispensedRigidBody.translation();
+                const bodyRotation = dispensedRigidBody.rotation();
+                dispensedCapsuleGroup.position.set(
+                  bodyPosition.x,
+                  bodyPosition.y,
+                  bodyPosition.z
+                );
+                dispensedCapsuleGroup.quaternion.set(
+                  bodyRotation.x,
+                  bodyRotation.y,
+                  bodyRotation.z,
+                  bodyRotation.w
+                );
+              }
+
+              if (dispensedRigidBody.isSleeping()) {
+                capsuleDispenseStartedAt = null;
+              }
+            }
+          }
+
+          threeRenderer.render(scene, camera);
+        }
+        animateThreeScene();
+      } catch (error) {
+        threeStatus.hidden = false;
+        threeStatus.textContent =
+          "3D 扭蛋机加载失败：" + (error.message || "请检查模型文件、网络连接或 WebGL 支持。");
+        threeStatus.classList.add("camera-error");
+        console.error("Could not load the GLB gacha machine:", error);
+      }
+    }
+
+    function resetGestureState() {
+      candidateGesture = null;
+      candidateFrameCount = 0;
+      gesturePhase = "ready";
+      cancelShaking("gesture");
+    }
+
+    function processGesture(gesture) {
+      let stableCandidate = null;
+
+      if (gesture && gesture.score >= MIN_GESTURE_CONFIDENCE) {
+        if (gesture.categoryName === "Closed_Fist" ||
+            gesture.categoryName === "Open_Palm") {
+          stableCandidate = gesture.categoryName;
+        }
+      }
+
+      if (stableCandidate !== candidateGesture) {
+        candidateGesture = stableCandidate;
+        candidateFrameCount = 1;
+      } else {
+        candidateFrameCount += 1;
+      }
+
+      if (candidateFrameCount < STABLE_GESTURE_FRAMES) {
+        return;
+      }
+
+      if (stableCandidate === "Closed_Fist") {
+        if (gesturePhase === "ready") {
+          gesturePhase = "shaking";
+          startShaking("gesture");
+        } else if (gesturePhase === "awaiting-fist") {
+          gesturePhase = "shaking";
+          startShaking("gesture");
+        }
+      } else if (stableCandidate === "Open_Palm" && gesturePhase === "shaking") {
+        gesturePhase = "awaiting-fist";
+        finishShaking("gesture");
+    } 
+/*
+      } else if (stableCandidate === null &&
+                 gesturePhase === "shaking" &&
+                 candidateFrameCount >= NO_GESTURE_CANCEL_FRAMES) {
+        gesturePhase = "ready";
+        cancelShaking("gesture");
+        }
+*/
+    }
+
+    function showCameraError(error) {
+      const errorMessages = {
+        NotAllowedError: "Camera permission was denied. Allow camera access in your browser settings and try again.",
+        NotFoundError: "No camera was found on this device.",
+        NotReadableError: "The camera is already in use or could not be accessed.",
+        SecurityError: "Camera access is blocked. Open this page on localhost or use HTTPS."
+      };
+      const message = errorMessages[error.name] ||
+        "Could not start the camera: " + (error.message || error.name);
+
+      cameraStatus.textContent = message;
+      cameraStatus.classList.add("camera-error");
+    }
+
+    async function loadGestureRecognizer() {
+      if (gestureRecognizer) {
+        return gestureRecognizer;
+      }
+
+      if (!gestureRecognizerPromise) {
+        gestureRecognizerPromise = (async function () {
+          const { FilesetResolver, GestureRecognizer } = await import(
+            "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14"
+          );
+          const vision = await FilesetResolver.forVisionTasks(visionWasmUrl);
+
+          return GestureRecognizer.createFromOptions(vision, {
+            baseOptions: {
+              modelAssetPath: gestureModelUrl
+            },
+            runningMode: "VIDEO",
+            numHands: 1
+          });
+        })();
+      }
+
+      try {
+        gestureRecognizer = await gestureRecognizerPromise;
+        return gestureRecognizer;
+      } catch (error) {
+        gestureRecognizerPromise = null;
+        throw error;
+      }
+    }
+
+    function startRecognitionLoop(session) {
+      lastVideoTime = -1;
+
+      function recognizeFrame() {
+        if (session !== cameraSession || !cameraStream) {
+          return;
+        }
+
+        if (cameraPreview.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+          if (cameraPreview.currentTime !== lastVideoTime) {
+            lastVideoTime = cameraPreview.currentTime;
+
+            try {
+              const recognition = gestureRecognizer.recognizeForVideo(
+                cameraPreview,
+                performance.now()
+              );
+
+              if (recognition.gestures.length > 0 && recognition.gestures[0].length > 0) {
+                const gesture = recognition.gestures[0][0];
+                gestureStatus.textContent =
+                  gesture.categoryName + " (" + (gesture.score * 100).toFixed(1) + "%)";
+                processGesture(gesture);
+              } else {
+                gestureStatus.textContent = "No hand detected";
+                processGesture(null);
+              }
+            } catch (error) {
+              cancelAnimationFrame(recognitionFrameId);
+              recognitionFrameId = null;
+              resetGestureState();
+              gestureStatus.textContent =
+                "Gesture recognition failed: " + (error.message || error.name);
+              gestureStatus.classList.add("camera-error");
+              return;
+            }
+          }
+        }
+
+        recognitionFrameId = requestAnimationFrame(recognizeFrame);
+      }
+
+      recognitionFrameId = requestAnimationFrame(recognizeFrame);
+    }
+
+    startCameraButton.addEventListener("click", async function () {
+      if (cameraStream) {
+        return;
+      }
+
+      const session = ++cameraSession;
+      startCameraButton.disabled = true;
+      cameraStatus.textContent = "Requesting camera access...";
+      cameraStatus.classList.remove("camera-error");
+      gestureStatus.textContent = "Waiting for camera...";
+      gestureStatus.classList.remove("camera-error");
+
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("Camera access is unavailable. Open this page on localhost or use HTTPS.");
+        }
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false
+        });
+        cameraPreview.srcObject = cameraStream;
+        cameraStatus.textContent = "Camera is on.";
+        stopCameraButton.disabled = false;
+
+        gestureStatus.textContent = "Loading gesture recognizer...";
+        gestureRecognizer = await loadGestureRecognizer();
+        if (session === cameraSession && cameraStream) {
+          gestureStatus.textContent = "No hand detected";
+          startRecognitionLoop(session);
+        }
+      } catch (error) {
+        if (session === cameraSession) {
+          if (cameraStream) {
+            cameraStream.getTracks().forEach(function (track) {
+              track.stop();
+            });
+            cameraStream = null;
+            cameraPreview.srcObject = null;
+          }
+          stopCameraButton.disabled = true;
+          startCameraButton.disabled = false;
+
+          if (cameraStatus.textContent === "Requesting camera access...") {
+            showCameraError(error);
+            gestureStatus.textContent = "Gesture recognizer is off.";
+          } else {
+            gestureStatus.textContent =
+              "Could not load gesture recognizer: " + (error.message || error.name);
+            gestureStatus.classList.add("camera-error");
+            cameraStatus.textContent = "Camera is off.";
+          }
+        }
+      }
+    });
+
+    stopCameraButton.addEventListener("click", function () {
+      if (!cameraStream) {
+        return;
+      }
+
+      cameraSession += 1;
+      resetGestureState();
+      if (recognitionFrameId !== null) {
+        cancelAnimationFrame(recognitionFrameId);
+        recognitionFrameId = null;
+      }
+      cameraStream.getTracks().forEach(function (track) {
+        track.stop();
+      });
+      cameraStream = null;
+      cameraPreview.srcObject = null;
+      startCameraButton.disabled = false;
+      stopCameraButton.disabled = true;
+      cameraStatus.textContent = "Camera is off.";
+      cameraStatus.classList.remove("camera-error");
+      gestureStatus.textContent = "Gesture recognizer is off.";
+      gestureStatus.classList.remove("camera-error");
+    });
+
+    initializeThreeCapsule();
+  </script>
+</body>
+</html>
